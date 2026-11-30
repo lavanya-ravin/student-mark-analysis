@@ -10,23 +10,48 @@ from grade_analyzer import (
 )
 
 
-def load_students(filename):
-    """Read student records from a CSV file."""
-    students = []
 
+def load_students(filename):
+    """Read and validate student records from a CSV file."""
+    students = []
     file_path = Path(__file__).parent / filename
+
+    if not file_path.exists():
+        raise FileNotFoundError(
+            f"Student data file not found: {filename}"
+        )
 
     with open(file_path, mode="r", newline="", encoding="utf-8") as file:
         reader = csv.DictReader(file)
-        print("CSV columns:", reader.fieldnames)
-        for row in reader:
-            marks = [
-                float(row["math"]),
-                float(row["science"]),
-                float(row["english"])
-            ]
+
+        required_columns = {
+            "student_id", "name", "math", "science", "english"
+        }
+
+        if not reader.fieldnames:
+            raise ValueError("CSV file is empty or has no header.")
+
+        if not required_columns.issubset(reader.fieldnames):
+            raise ValueError("CSV file is missing required columns.")
+
+        for row_number, row in enumerate(reader, start=2):
+            try:
+                marks = [
+                    float(row["math"]),
+                    float(row["science"]),
+                    float(row["english"])
+                ]
+            except (ValueError, TypeError):
+                raise ValueError(
+                    f"Invalid marks in CSV row {row_number}."
+                )
 
             validate_marks(marks)
+
+            if not row["student_id"] or not row["name"]:
+                raise ValueError(
+                    f"Missing student ID or name in row {row_number}."
+                )
 
             students.append({
                 "student_id": row["student_id"],
@@ -34,8 +59,10 @@ def load_students(filename):
                 "marks": marks
             })
 
-    return students
+    if not students:
+        raise ValueError("CSV contains no student records.")
 
+    return students
 
 def analyze_students(students):
     """Calculate average and grade for each student."""

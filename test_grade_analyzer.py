@@ -1,4 +1,5 @@
-
+from main import load_students
+from pathlib import Path
 import pytest
 
 from grade_analyzer import (
@@ -85,3 +86,28 @@ def test_calculate_class_statistics_all_pass():
     assert stats["passed_students"] == 2
     assert stats["failed_students"] == 0
     assert stats["pass_percentage"] == 100
+
+def test_load_students_missing_file():
+    with pytest.raises(FileNotFoundError):
+        load_students("wrong_file.csv")
+
+
+def test_load_students_valid_file():
+    students = load_students("students.csv")
+
+    assert len(students) == 20
+    assert students[0]["name"] == "Olivia"
+    assert students[0]["marks"] == [92.0, 88.0, 95.0]
+
+
+def test_load_students_invalid_marks(tmp_path):
+    csv_file = tmp_path / "invalid_students.csv"
+
+    csv_file.write_text(
+        "student_id,name,math,science,english\n"
+        "101,Olivia,ABC,88,95\n",
+        encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="Invalid marks"):
+        load_students(str(csv_file))
